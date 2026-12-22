@@ -58,7 +58,7 @@ describe("Heritage restrained owner review", () => {
     expect(source).not.toContain("api.inquiries.submit)");
     expect(css).toContain("[hidden] { display: none !important; }");
   });
-  test("the route is Heritage-only, lazy, unlinked, and noindex", () => {
+  test("the route is Heritage-only, lazy, data-linked, and noindex", () => {
     expect(app).toContain('const HeritageOwnerReviewPage = lazy(');
     expect(app).toContain('{siteSlug === "heritage" && <Route path="/for-owners"');
     expect(app.indexOf('path="/for-owners"')).toBeLessThan(app.indexOf('path="/:slug"'));

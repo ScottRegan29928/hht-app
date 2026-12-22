@@ -215,6 +215,7 @@ export function Header() {
             to="/"
             className={cn(
               "flex items-center gap-2.5 group",
+              heritage && "shrink-0",
               // Breathing room between the lockup and the Home icon; the resort
               // nav items drop to px-3 to pay for it [zoe, 2026-10-09].
               spicebush && "2xl:justify-self-start mr-8",
@@ -274,8 +275,8 @@ export function Header() {
           </Link>
 
           {/* Desktop nav */}
-          {/* Spicebush switches to the menu button below xl [zoe, 2026-10-01]. */}
-          <nav className={cn("hidden items-center gap-1", spicebush ? "xl:flex" : "md:flex")}>
+          {/* Keep the full Heritage menu above tablet widths so its logo stays readable. */}
+          <nav className={cn("hidden items-center gap-1", spicebush ? "xl:flex" : heritage ? "lg:flex" : "md:flex")}>
             {navLinks.map((link) => (
               <NavItemLink
                 key={link.href}
@@ -434,7 +435,7 @@ export function Header() {
             onClick={() => setMobileOpen(!mobileOpen)}
             className={cn(
               "p-2 rounded-lg transition-colors",
-              spicebush ? "xl:hidden" : "md:hidden",
+              spicebush ? "xl:hidden" : heritage ? "lg:hidden" : "md:hidden",
               lightOnDark ? "text-white hover:bg-white/15" : "hover:bg-muted"
             )}
           >
@@ -465,7 +466,7 @@ export function Header() {
             // The header is sticky, so a long menu must scroll inside itself
             // or its bottom half is unreachable on tablets [zoe, 2026-10-09].
             "pb-4 pt-4 space-y-1 border-t max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain",
-            spicebush ? "xl:hidden" : "md:hidden",
+            spicebush ? "xl:hidden" : heritage ? "lg:hidden" : "md:hidden",
             // Over the photo the panel needs its own surface or the links
             // are unreadable against the hero image.
             overlay
