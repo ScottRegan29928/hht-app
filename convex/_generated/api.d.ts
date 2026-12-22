@@ -26,6 +26,7 @@ import type * as hostawayApi from "../hostawayApi.js";
 import type * as hostawayFields from "../hostawayFields.js";
 import type * as hostawaySync from "../hostawaySync.js";
 import type * as http from "../http.js";
+import type * as ownerRentalReviews from "../ownerRentalReviews.js";
 import type * as inquiries from "../inquiries.js";
 import type * as inquiryReplies from "../inquiryReplies.js";
 import type * as marketplace from "../marketplace.js";
@@ -81,6 +82,7 @@ declare const fullApi: ApiFromModules<{
   hostawayFields: typeof hostawayFields;
   hostawaySync: typeof hostawaySync;
   http: typeof http;
+  ownerRentalReviews: typeof ownerRentalReviews;
   inquiries: typeof inquiries;
   inquiryReplies: typeof inquiryReplies;
   marketplace: typeof marketplace;

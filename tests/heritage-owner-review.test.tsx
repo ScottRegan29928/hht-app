@@ -7,7 +7,7 @@ import { OwnerReviewContent } from "../src/pages/HeritageOwnerReviewPage";
 const source = readFileSync("src/pages/HeritageOwnerReviewPage.tsx", "utf8");
 const app = readFileSync("src/App.tsx", "utf8");
 const css = readFileSync("src/pages/heritage-owner-review.css", "utf8");
-const html = renderToStaticMarkup(createElement(OwnerReviewContent));
+const html = renderToStaticMarkup(createElement(OwnerReviewContent, { submitReview: async () => "fixture-inquiry" }));
 
 describe("Heritage restrained owner review", () => {
   test("returns the form to the hero and follows the original section sequence", () => {
@@ -39,18 +39,23 @@ describe("Heritage restrained owner review", () => {
     expect(css).toContain("*::after { border-radius: 0; }");
     expect(css).not.toMatch(/border-radius:\s*[1-9]|position:\s*absolute.*owner-villa|rotate\(-/);
   });
-  test("retains the safe review-only form, with honest confirmation and keyboard focus handling", () => {
-    expect(html).toContain("Nothing entered here is saved or sent.");
-    expect(html).toContain('aria-describedby="owner-preview-note owner-form-note"');
+  test("has a named, validated form with saved-only confirmation and keyboard focus handling", () => {
+    expect(html).not.toContain("Nothing entered here is saved or sent.");
+    expect(html).toContain('aria-describedby="owner-form-note"');
     expect(html.match(/ required=""/g)).toHaveLength(4);
     expect(html.match(/<input /g)).toHaveLength(8);
     expect(html.match(/<textarea /g)).toHaveLength(1);
-    expect(html).not.toMatch(/<(?:form|input|textarea)[^>]*\s(?:action|name)=/);
-    expect(source).toContain("event.preventDefault()");
-    expect(source).toContain("event.currentTarget.reset()");
-    expect(source).toContain("No request was sent. Nothing entered here was saved.");
+    for (const name of ["firstName", "lastName", "email", "phone", "propertyAddress", "bedrooms", "bathrooms", "referralSource", "notes"]) {
+      expect(html).toContain(`name="${name}"`);
+    }
+    expect(source.indexOf("await submitReview(")).toBeLessThan(source.indexOf("form.reset()"));
+    expect(source).toContain("Your request could not be saved.");
+    expect(source).toContain("Your rental review request has been saved.");
     expect(source).toContain("resultRef.current?.focus()");
-    expect(source).not.toMatch(/fetch\(|localStorage|sessionStorage|useMutation|useAction/);
+    expect(source).toContain("if (submitting.current) return");
+    expect(source).toContain("disabled={pending}");
+    expect(source).toContain("api.ownerRentalReviews.submit");
+    expect(source).not.toContain("api.inquiries.submit)");
     expect(css).toContain("[hidden] { display: none !important; }");
   });
   test("the route is Heritage-only, lazy, unlinked, and noindex", () => {

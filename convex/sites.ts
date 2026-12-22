@@ -1,4 +1,5 @@
 import { v } from "convex/values";
+import { optionalEmail } from "./lib/emailValidation";
 import { query, mutation, internalMutation, type MutationCtx } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
 import { getAuthUserId } from "@convex-dev/auth/server";
@@ -124,6 +125,7 @@ export const updateSite = mutation({
       domain: v.optional(v.string()),
       altDomains: v.optional(v.array(v.string())),
       tagline: v.optional(v.string()),
+      ownerInquiryEmail: v.optional(v.string()),
       isActive: v.optional(v.boolean()),
       ownerPortalEnabled: v.optional(v.boolean()),
       marketplaceEnabled: v.optional(v.boolean()),
@@ -133,6 +135,13 @@ export const updateSite = mutation({
   },
   handler: async (ctx, { id, patch }) => {
     await requireAdmin(ctx);
+    if (patch.ownerInquiryEmail !== undefined) {
+      const site = await ctx.db.get(id);
+      if (!site || site.slug !== "heritage") {
+        throw new Error("Owner rental review settings are Heritage only");
+      }
+      patch.ownerInquiryEmail = optionalEmail(patch.ownerInquiryEmail);
+    }
     if (patch.excludedCommunitySlugs !== undefined) {
       if (!await ctx.db.get(id)) throw new Error("Site not found");
       await validateCommunityExclusions(ctx, patch.excludedCommunitySlugs);

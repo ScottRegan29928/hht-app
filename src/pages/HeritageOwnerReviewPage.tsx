@@ -1,4 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useMutation } from "convex/react";
+import { api } from "../../convex/_generated/api";
+import { useSiteFlags } from "@/lib/siteContext";
+import type { FunctionArgs } from "convex/server";
 import { useSeo } from "@/lib/seo";
 import "./heritage-owner-review.css";
 
@@ -11,19 +15,49 @@ const questions = [
   ["Do I have to be ready to sign up?", "No. A rental review is a chance to ask questions and see whether the program fits. Sending an inquiry does not commit you to a management agreement."],
 ] as const;
 
-/** Presentation only: deliberately no endpoint, field names, or persistence. */
-export function OwnerReviewContent() {
+type OwnerReviewArgs = FunctionArgs<typeof api.ownerRentalReviews.submit>;
+
+export function OwnerReviewContent({ submitReview }: {
+  submitReview: (args: Omit<OwnerReviewArgs, "siteSlug">) => Promise<unknown>;
+}) {
   const [sent, setSent] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  const submitting = useRef(false);
   const formRef = useRef<HTMLFormElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (sent) resultRef.current?.focus();
   }, [sent]);
 
-  function showConfirmation(event: FormEvent<HTMLFormElement>) {
+  async function sendReview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    event.currentTarget.reset();
-    setSent(true);
+    if (submitting.current) return;
+    const form = event.currentTarget;
+    if (!form.reportValidity()) return;
+    const data = new FormData(form);
+    const text = (key: string) => String(data.get(key) ?? "").trim();
+    const number = (key: string) => text(key) === "" ? undefined : Number(text(key));
+    submitting.current = true;
+    setPending(true);
+    setError("");
+    try {
+      await submitReview({
+        firstName: text("firstName"), lastName: text("lastName"),
+        email: text("email"), phone: text("phone") || undefined,
+        propertyAddress: text("propertyAddress"),
+        bedrooms: number("bedrooms"), bathrooms: number("bathrooms"),
+        referralSource: text("referralSource") || undefined,
+        notes: text("notes") || undefined,
+      });
+      form.reset();
+      setSent(true);
+    } catch {
+      setError("Your request could not be saved. Please try again. Your details are still here.");
+    } finally {
+      submitting.current = false;
+      setPending(false);
+    }
   }
 
   function focusInquiry() {
@@ -33,7 +67,7 @@ export function OwnerReviewContent() {
     });
   }
 
-  function resetPreview() {
+  function resetForm() {
     setSent(false);
     requestAnimationFrame(() => formRef.current?.querySelector("input")?.focus());
   }
@@ -43,26 +77,29 @@ export function OwnerReviewContent() {
       <p className="owner-eyebrow">Start with your property</p>
       <h2 id="owner-inquiry-title">Request a rental review</h2>
       <p className="owner-form-intro">Tell us a little about your property. We’ll follow up to discuss your goals and whether our rental management program is a fit.</p>
-      <p className="owner-preview-note" id="owner-preview-note">Review preview. Nothing entered here is saved or sent.</p>
-      <form ref={formRef} hidden={sent} onSubmit={showConfirmation} aria-label="Request a rental review" aria-describedby="owner-preview-note owner-form-note">
-        <div className="owner-fields">
-          <label>First name *<input type="text" autoComplete="given-name" required maxLength={100} /></label>
-          <label>Last name *<input type="text" autoComplete="family-name" required maxLength={100} /></label>
-          <label>Email *<input type="email" autoComplete="email" required maxLength={254} /></label>
-          <label>Phone <small>(optional)</small><input type="tel" autoComplete="tel" maxLength={40} /></label>
-          <label className="owner-wide">Property address *<input type="text" autoComplete="street-address" required maxLength={300} /></label>
-          <label>Bedrooms <small>(optional)</small><input type="number" min="0" max="30" step="1" /></label>
-          <label>Bathrooms <small>(optional)</small><input type="number" min="0" max="30" step="0.5" /></label>
-          <label className="owner-wide">How did you hear about us? <small>(optional)</small><input type="text" maxLength={200} /></label>
-          <label className="owner-wide">Anything else you’d like us to know? <small>(optional)</small><textarea rows={2} maxLength={1000} /></label>
-        </div>
-        <button className="owner-button" type="submit">Request a rental review</button>
+      <form ref={formRef} hidden={sent} onSubmit={sendReview} aria-label="Request a rental review" aria-describedby="owner-form-note" aria-busy={pending}>
+        <fieldset disabled={pending} style={{ border: 0, padding: 0, margin: "18px 0 0", minWidth: 0 }}>
+          <legend className="sr-only">Your contact and property details</legend>
+          <div className="owner-fields">
+          <label>First name *<input name="firstName" type="text" autoComplete="given-name" required maxLength={100} /></label>
+          <label>Last name *<input name="lastName" type="text" autoComplete="family-name" required maxLength={100} /></label>
+          <label>Email *<input name="email" type="email" autoComplete="email" required maxLength={254} /></label>
+          <label>Phone <small>(optional)</small><input name="phone" type="tel" autoComplete="tel" maxLength={40} /></label>
+          <label className="owner-wide">Property address *<input name="propertyAddress" type="text" autoComplete="street-address" required maxLength={300} /></label>
+          <label>Bedrooms <small>(optional)</small><input name="bedrooms" type="number" min="0" max="30" step="1" /></label>
+          <label>Bathrooms <small>(optional)</small><input name="bathrooms" type="number" min="0" max="30" step="0.5" /></label>
+          <label className="owner-wide">How did you hear about us? <small>(optional)</small><input name="referralSource" type="text" maxLength={200} /></label>
+          <label className="owner-wide">Anything else you’d like us to know? <small>(optional)</small><textarea name="notes" rows={2} maxLength={1000} /></label>
+          </div>
+        </fieldset>
+        {error && <p role="alert">{error}</p>}
+        <button className="owner-button" type="submit" disabled={pending}>{pending ? "Saving request…" : "Request a rental review"}</button>
         <p id="owner-form-note" className="owner-form-note">Your details are used to respond to your inquiry. This is not a management agreement.</p>
       </form>
       <div className="owner-result" hidden={!sent} tabIndex={-1} ref={resultRef} role="status">
-        <h3>Preview complete</h3>
-        <p>No request was sent. Nothing entered here was saved.</p>
-        <button type="button" className="owner-button" onClick={resetPreview}>Reset preview form</button>
+        <h3>Request received</h3>
+        <p>Your rental review request has been saved. Our team will follow up with you.</p>
+        <button type="button" className="owner-button" onClick={resetForm}>Send another request</button>
       </div>
     </section>
   );
@@ -139,10 +176,12 @@ export function OwnerReviewContent() {
 }
 
 export default function HeritageOwnerReviewPage() {
+  const submit = useMutation(api.ownerRentalReviews.submit);
+  const { siteSlug } = useSiteFlags();
   useSeo({
     title: "Sea Pines Vacation Rental Management | Heritage Vacations",
     description: "Own a home or villa in Sea Pines? Talk with Heritage Vacations about rental potential, property care, and a management plan that fits how you use your home.",
     noindex: true,
   });
-  return <OwnerReviewContent />;
+  return <OwnerReviewContent submitReview={(args) => submit({ ...args, siteSlug })} />;
 }
