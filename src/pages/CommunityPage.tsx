@@ -15,10 +15,11 @@ import { isResort, resortInfo } from "@/lib/resort";
 export function CommunityPage() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
+  const { siteSlug } = useSiteFlags();
   const community = useQuery(api.communities.getBySlug, {
     slug: slug ?? "",
+    siteSlug,
   });
-  const { siteSlug } = useSiteFlags();
   const allCommunities = useQuery(api.communities.list, { siteSlug });
   const facetData = useQuery(api.properties.listForFacets, { siteSlug });
 

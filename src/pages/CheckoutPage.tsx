@@ -86,7 +86,7 @@ export function CheckoutPage() {
   // Week-based checkout data
   const weekData = useQuery(
     api.booking.getCheckoutData,
-    weekId ? { weekId: weekId as Id<"weeks"> } : "skip"
+    weekId ? { weekId: weekId as Id<"weeks">, siteSlug } : "skip"
   );
 
   // Rental checkout data
@@ -95,6 +95,7 @@ export function CheckoutPage() {
     isRental
       ? {
           propertyId: propertyId as Id<"properties">,
+          siteSlug,
           checkIn,
           checkOut,
         }
@@ -110,7 +111,7 @@ export function CheckoutPage() {
   // connected for this property, the page keeps the old request flow.
   const payConfig = useQuery(
     api.rentalCheckout.checkoutConfig,
-    isRental ? { propertyId: propertyId as Id<"properties"> } : "skip"
+    isRental ? { propertyId: propertyId as Id<"properties">, siteSlug } : "skip"
   );
   const payReady = isRental && !!payConfig?.ready;
   const startCheckout = useAction(api.rentalCheckout.startCheckout);
@@ -247,6 +248,7 @@ export function CheckoutPage() {
     try {
       const r = (await startCheckout({
         propertyId: propertyId as Id<"properties">,
+        siteSlug,
         checkIn,
         checkOut,
         guests,

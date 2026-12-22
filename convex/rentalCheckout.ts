@@ -22,6 +22,7 @@
  * Customers write, PaymentMethods read.
  */
 import { v } from "convex/values";
+import { allowedCommunityIds } from "./sites";
 import {
   action,
   internalAction,
@@ -132,10 +133,12 @@ async function requireAdmin(ctx: any) {
 
 /** What the checkout page needs before showing a card form. */
 export const checkoutConfig = query({
-  args: { propertyId: v.id("properties") },
-  handler: async (ctx, { propertyId }) => {
+  args: { propertyId: v.id("properties"), siteSlug: v.optional(v.string()) },
+  handler: async (ctx, { propertyId, siteSlug }) => {
     const property = await ctx.db.get(propertyId);
     if (!property) return null;
+    const allowed = await allowedCommunityIds(ctx, siteSlug);
+    if (allowed && !allowed.has(property.communityId)) return null;
     const settings = await readSettings(ctx);
     const account = await accountForProperty(ctx, property, settings);
     const keys = accountKeys(account);
@@ -156,10 +159,12 @@ export const checkoutConfig = query({
 // ───────────────────────── internal helpers ─────────────────────────
 
 export const loadContext = internalQuery({
-  args: { propertyId: v.id("properties") },
-  handler: async (ctx, { propertyId }) => {
+  args: { propertyId: v.id("properties"), siteSlug: v.optional(v.string()) },
+  handler: async (ctx, { propertyId, siteSlug }) => {
     const property = await ctx.db.get(propertyId);
     if (!property) return null;
+    const allowed = await allowedCommunityIds(ctx, siteSlug);
+    if (allowed && !allowed.has(property.communityId)) return null;
     const settings = await readSettings(ctx);
     const account = await accountForProperty(ctx, property, settings);
     return {
@@ -409,12 +414,16 @@ async function hostawayPolicyId(token: string, listingId: HostawayId): Promise<s
 export const quoteStay = action({
   args: {
     propertyId: v.id("properties"),
+    siteSlug: v.optional(v.string()),
     checkIn: v.string(),
     checkOut: v.string(),
     guests: v.optional(v.number()),
   },
   handler: async (ctx, a): Promise<any> => {
-    const c = await ctx.runQuery(internal.rentalCheckout.loadContext, { propertyId: a.propertyId });
+    const c = await ctx.runQuery(internal.rentalCheckout.loadContext, {
+      propertyId: a.propertyId,
+      ...(a.siteSlug ? { siteSlug: a.siteSlug } : {}),
+    });
     const listingId = c?.property.hostawayId;
     if (!listingId) return { ok: false, reason: "Pricing is not available for this villa." };
     if (!/^\d{4}-\d{2}-\d{2}$/.test(a.checkIn) || !/^\d{4}-\d{2}-\d{2}$/.test(a.checkOut) || a.checkOut <= a.checkIn)
@@ -437,6 +446,7 @@ export const quoteStay = action({
 export const startCheckout = action({
   args: {
     propertyId: v.id("properties"),
+    siteSlug: v.optional(v.string()),
     checkIn: v.string(),
     checkOut: v.string(),
     guests: v.number(),
@@ -447,7 +457,10 @@ export const startCheckout = action({
     notes: v.optional(v.string()),
   },
   handler: async (ctx, a): Promise<any> => {
-    const c = await ctx.runQuery(internal.rentalCheckout.loadContext, { propertyId: a.propertyId });
+    const c = await ctx.runQuery(internal.rentalCheckout.loadContext, {
+      propertyId: a.propertyId,
+      ...(a.siteSlug ? { siteSlug: a.siteSlug } : {}),
+    });
     if (!c) throw new Error("Property not found.");
     const listingId = c.property.hostawayId;
     if (!listingId) throw new Error("This property is not connected to HostAway.");

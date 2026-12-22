@@ -1,4 +1,5 @@
 import { v } from "convex/values";
+import { communityIdsForSite } from "./sites";
 import { query, mutation, type QueryCtx, type MutationCtx, internalMutation } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { getAuthUserId } from "@convex-dev/auth/server";
@@ -595,15 +596,10 @@ export const sitemapData = query({
     // Property and community urls are scoped exactly like the public listing
     // queries, so a site never advertises inventory it does not show.
     const communityIds = new Set<Id<"communities">>();
-    let communities: Array<Doc<"communities">> = [];
-    if (site && site.scopeMode === "communities") {
-      const wanted = new Set(site.communitySlugs ?? []);
-      communities = (await ctx.db.query("communities").collect()).filter((c) =>
-        wanted.has(c.slug)
-      );
-    } else {
-      communities = await ctx.db.query("communities").collect();
-    }
+    const allowedIds = await communityIdsForSite(ctx, site);
+    const allowed = allowedIds === null ? null : new Set(allowedIds);
+    const communities = (await ctx.db.query("communities").collect())
+      .filter((c) => allowed === null || allowed.has(c._id));
     for (const c of communities) communityIds.add(c._id);
 
     const commSlug = new Map(communities.map((c) => [c._id, c.slug]));

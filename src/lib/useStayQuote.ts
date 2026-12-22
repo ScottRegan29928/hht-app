@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useAction } from "convex/react";
+import { useSiteFlags } from "./siteContext";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 
@@ -24,6 +25,7 @@ export function useStayQuote(
   guests: number
 ): StayQuote {
   const quote = useAction(api.rentalCheckout.quoteStay);
+  const { siteSlug } = useSiteFlags();
   const [state, setState] = useState<StayQuote>({ status: "idle" });
 
   useEffect(() => {
@@ -34,7 +36,7 @@ export function useStayQuote(
     let cancelled = false;
     setState({ status: "loading" });
     const t = setTimeout(() => {
-      quote({ propertyId: propertyId as Id<"properties">, checkIn, checkOut, guests })
+      quote({ propertyId: propertyId as Id<"properties">, checkIn, checkOut, guests, siteSlug })
         .then((r: any) => {
           if (cancelled) return;
           setState(
@@ -51,7 +53,7 @@ export function useStayQuote(
       cancelled = true;
       clearTimeout(t);
     };
-  }, [quote, propertyId, checkIn, checkOut, guests]);
+  }, [quote, propertyId, checkIn, checkOut, guests, siteSlug]);
 
   return state;
 }
