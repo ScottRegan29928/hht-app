@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import { useQuery, useMutation, useAction } from "convex/react";
+import { PromoCode, type PromoQuote } from "@/components/checkout/PromoCode";
 import { StripePayment } from "@/components/checkout/StripePayment";
 import { useStayQuote } from "@/lib/useStayQuote";
 import { api } from "../../convex/_generated/api";
@@ -118,9 +119,22 @@ export function CheckoutPage() {
   const finalizeCheckout = useAction(api.rentalCheckout.finalizeCheckout);
   const [payment, setPayment] = useState<StartResult | null>(null);
   const [guests, setGuests] = useState(2);
+  const [paymentBusy, setPaymentBusy] = useState(false);
+  const [promoAttempt, setPromoAttempt] = useState(0);
   // Live HostAway price — the property page and this sidebar always match the charge.
-  const stayQuote = useStayQuote(isRental ? propertyId ?? undefined : undefined, checkIn ?? "", checkOut ?? "", guests);
+  const ordinaryQuote = useStayQuote(isRental ? propertyId ?? undefined : undefined, checkIn ?? "", checkOut ?? "", guests);
   const [datesLost, setDatesLost] = useState<string | null>(null);
+  const stayKey = JSON.stringify([siteSlug, propertyId, checkIn, checkOut, guests]);
+  const [promoState, setPromoState] = useState<{ key: string; quote: PromoQuote | null; blocked: boolean } | null>(null);
+  const promo = promoState?.key === stayKey ? promoState.quote : null;
+  const promoBlocked = promoState?.key === stayKey && promoState.blocked;
+  const stayQuote = promo ? { status: "ready" as const, totalCents: promo.totalCents, components: promo.components } : ordinaryQuote;
+  useEffect(() => {
+    setPromoState(null);
+    setPayment(null);
+    setError(null);
+  }, [stayKey]);
+
 
   const createWeekBooking = useMutation(api.booking.createBooking);
   const createRentalBooking = useMutation(api.booking.createRentalBooking);
@@ -257,10 +271,15 @@ export function CheckoutPage() {
         email: form.email,
         phone: form.phone,
         notes: form.notes || undefined,
+        ...(promo ? { couponCode: promo.code, expectedTotalCents: promo.totalCents } : {}),
       })) as StartResult;
       setPayment(r);
     } catch (e: any) {
       setError(cleanError(e));
+      if (promo) {
+        setPromoState(null);
+        setPromoAttempt(n => n + 1);
+      }
     }
     setSubmitting(false);
   };
@@ -280,6 +299,13 @@ export function CheckoutPage() {
       setPayment(null);
       return;
     }
+    if (promo && r.status === "failed") {
+      setPayment(null);
+      setPromoState(null);
+      setPromoAttempt(n => n + 1);
+      setError(r.error ?? "Apply the promo code again to review the current price.");
+      return;
+    }
     throw new Error(r.error ?? "We could not complete the reservation.");
   };
 
@@ -287,6 +313,7 @@ export function CheckoutPage() {
     e.preventDefault();
     if (!form.firstName || !form.lastName || !form.email || !form.phone) return;
     if (payReady) {
+      if (promoBlocked) return;
       await startPayment();
       return;
     }
@@ -443,7 +470,7 @@ export function CheckoutPage() {
         <div className="lg:col-span-3">
           <form onSubmit={handleSubmit} className="space-y-6">
             {error && (
-              <div className="px-4 py-3 rounded-lg text-sm font-medium bg-red-50 text-red-700 border border-red-200 flex items-start gap-2">
+              <div role="alert" className="px-4 py-3 rounded-lg text-sm font-medium bg-red-50 text-red-700 border border-red-200 flex items-start gap-2">
                 <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
                 {error}
               </div>
@@ -456,7 +483,8 @@ export function CheckoutPage() {
               </div>
             )}
 
-            <div className="bg-background border rounded-xl p-5">
+            <fieldset disabled={!!payment || submitting} className="bg-background border rounded-xl p-5">
+              <legend className="sr-only">Guest details</legend>
               <h2 className="font-semibold mb-4 flex items-center gap-2">
                 <User className="w-4 h-4 text-primary" />
                 Guest Details
@@ -538,7 +566,7 @@ export function CheckoutPage() {
                   placeholder="Early check-in, late checkout, etc."
                 />
               </div>
-            </div>
+            </fieldset>
 
             {payReady && (
               <div className="bg-background border rounded-xl p-5">
@@ -549,7 +577,7 @@ export function CheckoutPage() {
                 <select
                   id="checkout-guests"
                   value={guests}
-                  disabled={!!payment}
+                  disabled={!!payment || submitting}
                   onChange={(e) => setGuests(Number(e.target.value))}
                   className="w-full sm:w-40 px-3 py-2.5 border rounded-lg text-sm bg-background"
                 >
@@ -560,6 +588,12 @@ export function CheckoutPage() {
                   ))}
                 </select>
               </div>
+            )}
+
+            {payReady && siteSlug === "heritage" && payConfig?.promoCodesEnabled && (
+              <PromoCode key={`${stayKey}:${promoAttempt}`} propertyId={propertyId!} checkIn={checkIn} checkOut={checkOut}
+                guests={guests} disabled={!!payment || submitting}
+                onChange={(quote, blocked) => setPromoState({ key: stayKey, quote, blocked })} />
             )}
 
             {datesLost && (
@@ -595,7 +629,7 @@ export function CheckoutPage() {
                     <button
                       type="submit"
                       disabled={
-                        submitting || !form.firstName || !form.lastName || !form.email || !form.phone
+                        submitting || promoBlocked || !form.firstName || !form.lastName || !form.email || !form.phone
                       }
                       className="w-full py-3.5 bg-primary text-primary-foreground rounded-xl text-sm font-bold hover:bg-primary/90 disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
                     >
@@ -624,7 +658,11 @@ export function CheckoutPage() {
                         <span>{money(payment.totalCents)}</span>
                       </div>
                     </div>
+                    <button type="button" disabled={paymentBusy} className="text-sm underline disabled:opacity-50" onClick={() => setPayment(null)}>
+                      Edit guest details or promo code
+                    </button>
                     <StripePayment
+                      key={payment.sessionId}
                       publishableKey={payment.publishableKey}
                       clientSecret={payment.clientSecret}
                       intentType={payment.intentType}
@@ -635,6 +673,7 @@ export function CheckoutPage() {
                         `Pay ${money(payment.dueNowCents)} and Reserve`
                       }
                       onAuthorized={onAuthorized}
+                      onBusyChange={setPaymentBusy}
                     />
                     <div className="text-xs text-muted-foreground border-t pt-4">
                       <p className="font-semibold text-foreground mb-1 flex items-center gap-1">

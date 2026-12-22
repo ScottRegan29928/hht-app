@@ -16,6 +16,7 @@ export function StripePayment({
   phone,
   name,
   onAuthorized,
+  onBusyChange,
 }: {
   publishableKey: string;
   clientSecret: string;
@@ -25,6 +26,7 @@ export function StripePayment({
   phone?: string;
   name: string;
   onAuthorized: () => Promise<void>;
+  onBusyChange?: (busy: boolean) => void;
 }) {
   const mountRef = useRef<HTMLDivElement>(null);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -36,12 +38,12 @@ export function StripePayment({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    let cancelled = false;
+    let canceled = false;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     let element: any = null;
     loadStripeJs()
       .then((Stripe) => {
-        if (cancelled || !mountRef.current) return;
+        if (canceled || !mountRef.current) return;
         const stripe = Stripe(publishableKey);
         const elements = stripe.elements({
           clientSecret,
@@ -62,7 +64,7 @@ export function StripePayment({
       })
       .catch((e) => setError(e.message));
     return () => {
-      cancelled = true;
+      canceled = true;
       try {
         element?.destroy();
       } catch {
@@ -76,27 +78,29 @@ export function StripePayment({
     const elements = elementsRef.current;
     if (!stripe || !elements) return;
     setBusy(true);
+    onBusyChange?.(true);
     setError(null);
     const opts = {
       elements,
       redirect: "if_required" as const,
       confirmParams: { return_url: window.location.href },
     };
-    const result =
-      intentType === "payment"
-        ? await stripe.confirmPayment(opts)
-        : await stripe.confirmSetup(opts);
-    if (result.error) {
-      setError(result.error.message ?? "Your card could not be authorized.");
-      setBusy(false);
-      return;
-    }
     try {
+      const result =
+        intentType === "payment"
+          ? await stripe.confirmPayment(opts)
+          : await stripe.confirmSetup(opts);
+      if (result.error) {
+        setError(result.error.message ?? "Your card could not be authorized.");
+        return;
+      }
       await onAuthorized();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong.");
+    } finally {
+      setBusy(false);
+      onBusyChange?.(false);
     }
-    setBusy(false);
   };
 
   return (

@@ -210,7 +210,7 @@ const schema = defineSchema({
     hostawayId: v.optional(v.union(v.string(), v.number())), // Hostaway listing ID for API sync
     // Per-property HostAway sync tracking. HostAway throttles requests from
     // Convex's egress, so a run may not cover every property; these let the
-    // next run prioritise the stalest and surface anything going cold.
+    // next run prioritize the stalest and surface anything going cold.
     hostawayLastSyncAt: v.optional(v.number()),
     hostawayLastSyncError: v.optional(v.string()),
     wpPageId: v.optional(v.number()), // original WordPress page ID for migration
@@ -527,6 +527,11 @@ const schema = defineSchema({
     chargeMode: v.union(v.literal("card_capture"), v.literal("card_on_file")),
     totalCents: v.number(),
     dueNowCents: v.number(),
+    siteSlug: v.optional(v.string()),
+    couponCode: v.optional(v.string()),
+    reservationCouponId: v.optional(v.string()),
+    promoQuotedAt: v.optional(v.number()),
+    financeField: v.optional(v.any()), // Full provider components; never browser-supplied
     quote: v.any(),      // HostAway priceDetails components
     charges: v.any(),    // planned installments
     cancellationPolicyId: v.optional(v.union(v.string(), v.number())),
