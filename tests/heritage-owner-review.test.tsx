@@ -9,11 +9,11 @@ const app = readFileSync("src/App.tsx", "utf8");
 const css = readFileSync("src/pages/heritage-owner-review.css", "utf8");
 const html = renderToStaticMarkup(createElement(OwnerReviewContent));
 
-describe("Heritage editorial owner review", () => {
-  test("the form follows the editorial content instead of repeating a hero-side form", () => {
-    expect(html.indexOf('class="owner-collage"')).toBeLessThan(html.indexOf('id="owner-approach"'));
-    expect(html.indexOf('id="owner-approach"')).toBeLessThan(html.indexOf('class="owner-questions owner-wrap"'));
-    expect(html.indexOf('class="owner-questions owner-wrap"')).toBeLessThan(html.indexOf('id="owner-inquiry"'));
+describe("Heritage restrained owner review", () => {
+  test("returns the form to the hero and follows the original section sequence", () => {
+    expect(html.indexOf('id="owner-inquiry"')).toBeLessThan(html.indexOf('id="owner-approach"'));
+    expect(html.indexOf('id="owner-approach"')).toBeLessThan(html.indexOf('class="owner-getting-started"'));
+    expect(html.indexOf('class="owner-getting-started"')).toBeLessThan(html.indexOf('class="owner-questions owner-wrap"'));
     expect(html.match(/<form /g)).toHaveLength(1);
     expect(html.match(/<h1 /g)).toHaveLength(1);
   });
@@ -27,14 +27,17 @@ describe("Heritage editorial owner review", () => {
     expect(html).not.toContain("Host &amp; Home");
     expect(html).not.toContain("Island Getaway");
   });
-  test("has four existing, self-hosted WebP images and no new remote dependencies", () => {
+  test("has one rectangular photo, no collage, and no new remote dependencies", () => {
     const images = [...html.matchAll(/<img [^>]*src="([^"]+)"/g)].map(m => m[1]);
-    expect(images).toHaveLength(4);
+    expect(images).toHaveLength(1);
     for (const path of images) {
       expect(path).toEndWith(".webp");
       expect(existsSync(`public${path}`)).toBe(true);
     }
     expect(html).not.toContain("https://");
+    expect(html).not.toMatch(/owner-collage|owner-beach|owner-neighborhood|owner-mosaic/);
+    expect(css).toContain("*::after { border-radius: 0; }");
+    expect(css).not.toMatch(/border-radius:\s*[1-9]|position:\s*absolute.*owner-villa|rotate\(-/);
   });
   test("retains the safe review-only form, with honest confirmation and keyboard focus handling", () => {
     expect(html).toContain("Nothing entered here is saved or sent.");
