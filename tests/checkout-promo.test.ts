@@ -35,7 +35,8 @@ const args = {
   phone: "(843) 555-0100", couponCode: "SAVE20", expectedTotalCents: 9900,
 };
 
-function harness(options: { total?: number; fields?: any; invalid?: boolean; shape?: string; unavailable?: boolean } = {}) {
+function harness(options: { total?: number; fields?: any; invalid?: boolean; shape?: string; unavailable?: boolean;
+  ordinaryTotal?: number; ordinaryFields?: any } = {}) {
   const calls: { url: string; method: string; body: any }[] = [];
   const mutations: { name: string; args: any }[] = [];
   const session: any = {
@@ -45,13 +46,17 @@ function harness(options: { total?: number; fields?: any; invalid?: boolean; sha
   };
   globalThis.fetch = (async (url: any, init: any) => {
     const path = String(url);
-    calls.push({ url: path, method: init?.method ?? "GET", body: init?.body ? JSON.parse(init.body.startsWith("{") ? init.body : "{}") : null });
+    const body = init?.body ? JSON.parse(init.body.startsWith("{") ? init.body : "{}") : null;
+    calls.push({ url: path, method: init?.method ?? "GET", body });
     if (path.includes("/reservationCoupons"))
       return options.invalid ? Response.json({ status: "fail", message: "private provider detail" }, { status: 400 }) :
         Response.json({ status: "success", result: options.shape === "object" ? { reservationCouponId: 12 } :
           options.shape === "bad" ? {} : [{ reservationCouponId: 12 }] });
     if (path.includes("/priceDetails")) return Response.json({
-      status: "success", result: { totalPrice: options.total ?? 99, components: options.fields ?? financeField },
+      status: "success", result: body?.reservationCouponId
+        ? { totalPrice: options.total ?? 99, components: options.fields ?? financeField }
+        : { totalPrice: options.ordinaryTotal ?? 121, components: options.ordinaryFields ??
+          [component("baseRate", "price", 100), component("cleaningFee", "fee", 10), component("tax", "tax", 11)] },
     });
     if (path.includes("/calendar?")) return Response.json({ result: [{ date: args.checkIn, isAvailable: options.unavailable ? 0 : 1 }] });
     if (path.includes("/listings/")) return Response.json({ result: { cancellationPolicyId: 614465 } });
@@ -113,6 +118,9 @@ describe("Server-owned Heritage promo codes", () => {
     expect(normalizeCoupon(" ")).toBeUndefined();
     expect(() => normalizeCoupon("a\nb")).toThrow();
     expect(() => normalizeCoupon("a".repeat(101))).toThrow();
+    for (const code of [...Array.from({ length: 32 }, (_, i) => i), 127])
+      expect(() => normalizeCoupon(`A${String.fromCharCode(code)}B`)).toThrow();
+    expect(normalizeCoupon("SAVE20")).toBe("SAVE20");
   });
   for (const shape of ["array", "object"]) {
     test(`provider ${shape} ID is used in version 2 pricing; raw finance retained`, async () => {
@@ -124,10 +132,32 @@ describe("Server-owned Heritage promo codes", () => {
       expect(h.calls[1].body).toEqual({
         startingDate: args.checkIn, endingDate: args.checkOut, numberOfGuests: 3, version: 2, reservationCouponId: "12",
       });
+      expect(h.calls[2].body).toEqual({
+        startingDate: args.checkIn, endingDate: args.checkOut, numberOfGuests: 3, version: 2,
+      });
       expect(q.totalCents).toBe(9900);
       expect(q.financeField).toEqual(financeField);
       expect(q.components).toHaveLength(4);
       expect(h.calls.some(c => c.url.includes("/reservations?"))).toBe(false);
+    });
+  }
+  for (const [name, options] of [
+    ["no actual savings", { ordinaryTotal: 99, ordinaryFields: financeField }],
+    ["inconsistent coupon total", { total: 98 }],
+    ["inconsistent ordinary total", { ordinaryTotal: 122 }],
+    ["no canonical coupon component", { fields: [component("baseRate", "price", 99)] }],
+    ["weekly discount is not a coupon", { fields: financeField.map(c => c.name === "couponDiscount" ? { ...c, name: "weeklyDiscount" } : c) }],
+    ["alias alone is not coupon evidence", { fields: financeField.map(c => c.name === "couponDiscount" ? { ...c, name: "unknown", alias: "couponDiscount" } : c) }],
+    ["excluded coupon component", { fields: [component("baseRate", "price", 99), component("couponDiscount", "discount", -20, 0)] }],
+    ["zero coupon component", { fields: [component("baseRate", "price", 99), component("couponDiscount", "discount", 0)] }],
+  ] as const) {
+    test(`provider success fails closed with ${name}`, async () => {
+      const h = harness(options);
+      const q = await (quoteStay as any)._handler(h.ctx, args);
+      expect(q.ok).toBe(false);
+      await expect((startCheckout as any)._handler(h.ctx, args)).rejects.toThrow();
+      expect(h.mutations).toHaveLength(0);
+      expect(h.calls.some(c => c.url.includes("stripe.com"))).toBe(false);
     });
   }
   for (const options of [{ invalid: true }, { shape: "bad" }, { total: NaN }, { total: Infinity },
@@ -180,7 +210,7 @@ describe("Server-owned Heritage promo codes", () => {
   test("ordinary checkout/removal keeps original pricing path and no coupon finance writes", async () => {
     const h = harness();
     const r = await (startCheckout as any)._handler(h.ctx, { ...args, couponCode: undefined, expectedTotalCents: undefined });
-    expect(r.totalCents).toBe(9900);
+    expect(r.totalCents).toBe(12100);
     expect(h.calls.some(c => c.url.includes("/reservationCoupons"))).toBe(false);
     const doc = h.mutations.find(m => m.name.endsWith(":insertSession"))!.args.doc;
     expect(doc.couponCode).toBeUndefined();

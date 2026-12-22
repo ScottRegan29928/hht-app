@@ -59,6 +59,42 @@ export async function quoteWithCoupon(
   const data = await response.json().catch(() => null);
   if (!response.ok || data?.status !== "success") throw new Error(INVALID);
   const r = data.result;
+  const priced = verifiedPrice(r);
+  // The finance schema documents couponDiscount as a canonical field name.
+  // An alias/title or a normal weekly discount is not evidence of this coupon.
+  // Stay fail-closed if this account returns a different name or convention;
+  // verify that shape with live evidence before changing this acceptance rule.
+  const appliedCoupon = r.components.some((c: any) =>
+    c.name === "couponDiscount" && c.type === "discount" &&
+    c.isIncludedInTotalPrice === 1 && c.isDeleted !== 1 && c.total !== 0);
+  if (!appliedCoupon) throw new Error("Could not verify an applied promo discount. Remove the code or try again.");
+
+  // Even a successful coupon response must not silently pass an ordinary quote.
+  // Compare two provider calculations with identical stay/guest/version inputs.
+  const ordinaryResponse = await fetch(`${API}/listings/${listingId}/calendar/priceDetails`, {
+    method: "POST", headers,
+    body: JSON.stringify({
+      startingDate: checkIn, endingDate: checkOut, numberOfGuests: guests, version: 2,
+    }),
+  });
+  const ordinaryData = await ordinaryResponse.json().catch(() => null);
+  if (!ordinaryResponse.ok || ordinaryData?.status !== "success")
+    throw new Error("Could not verify the promo savings. Please try again.");
+  const ordinary = verifiedPrice(ordinaryData.result);
+  if (priced.totalCents >= ordinary.totalCents)
+    throw new Error("Could not verify an applied promo discount. Remove the code or try again.");
+  return {
+    ...priced,
+    components: r.components
+      .filter((c: any) => c.isIncludedInTotalPrice === 1 && c.isDeleted !== 1 && Number(c.total) !== 0)
+      .map((c: any) => ({ title: c.title ?? c.name, type: c.type, total: Number(c.total) })),
+    financeField: r.components,
+    reservationCouponId,
+  };
+}
+
+/** Validate the provider breakdown, never replace its total with our own math. */
+function verifiedPrice(r: any) {
   const total = Number(r?.totalPrice);
   if (!Number.isFinite(total) || total <= 0 || !Number.isSafeInteger(Math.round(total * 100)) ||
       !Array.isArray(r?.components) || !r.components.length)
@@ -71,14 +107,15 @@ export async function quoteWithCoupon(
         ![0, 1].includes(c.isIncludedInTotalPrice))
       throw new Error("Could not verify the promo price breakdown. Please try again.");
   }
-  return {
-    totalCents: Math.round(total * 100),
-    components: r.components
-      .filter((c: any) => c.isIncludedInTotalPrice === 1 && c.isDeleted !== 1 && Number(c.total) !== 0)
-      .map((c: any) => ({ title: c.title ?? c.name, type: c.type, total: Number(c.total) })),
-    financeField: r.components,
-    reservationCouponId,
-  };
+  const totalCents = Math.round(total * 100);
+  const componentsTotalCents = Math.round(r.components
+    .filter((c: any) => c.isIncludedInTotalPrice === 1 && c.isDeleted !== 1)
+    .reduce((sum: number, c: any) => sum + c.total, 0) * 100);
+  // The component contract defines total as each included component's amount.
+  // Do not infer unsigned discounts or repair mismatched provider accounting.
+  if (componentsTotalCents !== totalCents)
+    throw new Error("The provider price breakdown could not be reconciled. Please try again.");
+  return { totalCents };
 }
 
 /** Canonical comparison ignores response object-key order, never price fields. */
