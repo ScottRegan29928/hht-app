@@ -1,0 +1,161 @@
+/* Route-scoped composition. Colors and type follow the existing Heritage site. */
+.heritage-owner-review {
+  --owner-teal: #014e6c;
+  --owner-ink: #002d42;
+  --owner-gold: #968751;
+  --owner-dark: #0c2b3e;
+  --owner-surface: var(--background);
+  --owner-sand: var(--muted);
+  --owner-prose: var(--muted-foreground);
+  --owner-line: #d8dde1;
+  color: var(--owner-ink);
+  background: var(--owner-surface);
+  padding-bottom: 32px;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+}
+.heritage-owner-review [hidden] { display: none !important; }
+.heritage-owner-review .owner-wrap { width: min(1216px, calc(100% - 64px)); margin-inline: auto; }
+.heritage-owner-review :is(h1,h2,h3,h4,p,figure) { margin: 0; }
+.heritage-owner-review :is(h1,h2,h3,h4) { font-weight: 400; }
+.heritage-owner-review :is(h1,h2) { font-family: "Bodoni Moda", Georgia, serif; }
+.heritage-owner-review h1 { font-size: clamp(42px, 4.25vw, 64px); line-height: 1.06; letter-spacing: -.045em; }
+.heritage-owner-review h2 { font-size: clamp(34px, 3.2vw, 47px); line-height: 1.12; letter-spacing: -.035em; }
+.heritage-owner-review h3 { font-family: "Bodoni Moda", Georgia, serif; font-size: 29px; line-height: 1.14; letter-spacing: -.02em; }
+.heritage-owner-review .owner-eyebrow { font-size: 11px; line-height: 1.6; font-weight: 600; letter-spacing: .17em; text-transform: uppercase; color: var(--owner-teal); margin-bottom: 18px; }
+.heritage-owner-review .owner-body { font-size: 16px; line-height: 1.6; font-weight: 400; color: var(--owner-prose); }
+.heritage-owner-review .owner-button { display: inline-flex; align-items: center; justify-content: space-between; gap: 26px; padding: 16px 22px; min-height: 52px; background: var(--owner-gold); color: #171d24; font-size: 14px; line-height: 1.4; text-decoration: none; font-weight: 500; border: 1px solid transparent; cursor: pointer; transition: background .15s; }
+.heritage-owner-review .owner-button span { font-size: 22px; line-height: 1; }
+.heritage-owner-review .owner-button:hover { background: var(--owner-ink); color: white; }
+.heritage-owner-review :is(a,button,input,textarea,summary):focus-visible { outline: 3px solid var(--owner-teal); outline-offset: 5px; }
+.heritage-owner-review .owner-text-link { display: flex; align-items: center; width: fit-content; gap: 18px; font-size: 14px; line-height: 1.5; padding: 12px 0; text-underline-offset: 5px; text-decoration: underline; color: var(--owner-teal); }
+.heritage-owner-review .owner-hero { display: grid; grid-template-columns: 1fr 1fr; gap: 76px; align-items: center; padding-block: 64px 94px; }
+.heritage-owner-review .owner-hero-copy { padding-block: 18px; }
+.heritage-owner-review .owner-hero-intro { margin-block: 24px 28px; font-size: 16px; line-height: 1.65; color: #1f2933; }
+.heritage-owner-review .owner-hero-copy .owner-text-link { margin-top: 8px; }
+.heritage-owner-review .owner-collage { position: relative; min-width: 0; padding: 0 0 66px 52px; }
+.heritage-owner-review .owner-villa { display: block; width: 100%; height: 505px; object-fit: cover; object-position: 55% 50%; border-radius: 170px 0 0 0; }
+.heritage-owner-review .owner-beach { position: absolute; width: 52%; bottom: 0; left: -22px; background: var(--owner-surface); padding: 10px 10px 0; transform: rotate(-4deg); }
+.heritage-owner-review .owner-beach img { width: 100%; height: 169px; object-fit: cover; }
+.heritage-owner-review .owner-beach figcaption { font-size: 11px; line-height: 1.5; padding-block: 10px 7px; text-align: center; color: var(--owner-ink); }
+.heritage-owner-review .owner-place { position: absolute; bottom: 12px; right: 0; font-family: "Bodoni Moda", Georgia, serif; font-size: 30px; line-height: 1.1; padding-left: 17px; border-left: 2px solid var(--owner-gold); }
+.heritage-owner-review .owner-place span { display: block; font-family: Inter, sans-serif; text-transform: uppercase; letter-spacing: .12em; font-size: 9px; margin-top: 8px; }
+.heritage-owner-review #owner-approach,
+.heritage-owner-review #owner-inquiry { scroll-margin-top: 110px; }
+.heritage-owner-review .owner-mosaic { display: grid; grid-template-columns: .95fr 1fr 1.05fr; grid-template-rows: auto auto; align-items: stretch; gap: 24px; padding-block: 16px 80px; }
+.heritage-owner-review .owner-mosaic-intro { grid-column: 1; grid-row: 1; padding: 4px 18px 4px 0; }
+.heritage-owner-review .owner-mosaic-intro h2 { font-size: 37px; }
+.heritage-owner-review .owner-mosaic-intro .owner-body { margin-top: 20px; }
+.heritage-owner-review .owner-neighborhood { grid-column: 1; grid-row: 2; align-self: end; padding-right: 18px; }
+.heritage-owner-review .owner-neighborhood img { width: 100%; height: 222px; object-fit: cover; border-radius: 0 0 70px 0; }
+.heritage-owner-review .owner-neighborhood figcaption { font-size: 11px; line-height: 1.5; margin-top: 12px; color: var(--owner-prose); }
+.heritage-owner-review .owner-care { grid-column: 2; grid-row: 1 / 3; margin-top: 70px; background: var(--owner-sand); }
+.heritage-owner-review .owner-care img { width: 100%; height: 255px; object-fit: cover; }
+.heritage-owner-review .owner-care > div { padding: 32px; }
+.heritage-owner-review .owner-care .owner-body,
+.heritage-owner-review .owner-rental .owner-body,
+.heritage-owner-review .owner-communication .owner-body { margin-top: 18px; }
+.heritage-owner-review .owner-rental { grid-column: 3; grid-row: 1; padding: 36px 32px; background: var(--owner-dark); color: white; }
+.heritage-owner-review .owner-rental :is(.owner-eyebrow,.owner-body) { color: white; }
+.heritage-owner-review .owner-communication { grid-column: 3; grid-row: 2; padding: 30px 8px 0; border-top: 2px solid var(--owner-gold); }
+.heritage-owner-review .owner-questions { display: grid; grid-template-columns: .9fr 1.3fr; gap: 110px; padding-block: 60px 100px; border-top: 1px solid var(--owner-line); }
+.heritage-owner-review .owner-questions .owner-text-link { margin-top: 24px; }
+.heritage-owner-review .owner-question-list details { border-bottom: 1px solid var(--owner-line); }
+.heritage-owner-review .owner-question-list details:first-child { border-top: 1px solid var(--owner-line); }
+.heritage-owner-review summary { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding-block: 22px; font-size: 15px; line-height: 1.5; font-weight: 500; list-style: none; cursor: pointer; }
+.heritage-owner-review summary::-webkit-details-marker { display: none; }
+.heritage-owner-review .owner-plus { position: relative; flex: 0 0 14px; height: 14px; }
+.heritage-owner-review .owner-plus::before,
+.heritage-owner-review .owner-plus::after { content: ""; position: absolute; background: currentColor; width: 12px; height: 1px; top: 6px; left: 1px; }
+.heritage-owner-review .owner-plus::after { transform: rotate(90deg); }
+.heritage-owner-review details[open] .owner-plus::after { transform: none; }
+.heritage-owner-review .owner-question-list .owner-body { padding: 0 25px 24px 0; }
+.heritage-owner-review .owner-inquiry { display: grid; grid-template-columns: .9fr 1.1fr; gap: 86px; align-items: start; padding-block: 22px 60px; }
+.heritage-owner-review .owner-next { padding-top: 45px; }
+.heritage-owner-review .owner-next > .owner-body { margin-top: 24px; }
+.heritage-owner-review .owner-steps { list-style: none; padding: 0; counter-reset: owner-step; margin: 44px 0 0; }
+.heritage-owner-review .owner-steps li { counter-increment: owner-step; position: relative; padding: 0 0 30px 55px; }
+.heritage-owner-review .owner-steps li::before { content: "0" counter(owner-step); position: absolute; left: 0; top: -3px; font-family: "Bodoni Moda", Georgia, serif; font-size: 25px; color: var(--owner-teal); }
+.heritage-owner-review .owner-steps h3 { font-family: Inter, sans-serif; font-size: 16px; line-height: 1.5; font-weight: 500; letter-spacing: 0; }
+.heritage-owner-review .owner-steps .owner-body { margin-top: 9px; }
+.heritage-owner-review .owner-form-card { padding: 40px; background: var(--owner-dark); color: white; border-radius: 0 70px 0 0; }
+.heritage-owner-review .owner-form-card h3 { font-size: 34px; max-width: 350px; }
+.heritage-owner-review .owner-form-intro { font-size: 14px; line-height: 1.6; margin-top: 18px; }
+.heritage-owner-review .owner-preview-note { font-size: 11px; line-height: 1.6; margin-block: 22px; padding: 10px 12px; border: 1px solid var(--owner-gold); }
+.heritage-owner-review .owner-fields { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 16px; }
+.heritage-owner-review label { font-size: 12px; line-height: 1.5; font-weight: 500; min-width: 0; }
+.heritage-owner-review small { font-size: 11px; font-weight: 400; }
+.heritage-owner-review :is(input,textarea) { display: block; width: 100%; min-height: 44px; margin-top: 6px; padding: 10px 12px; border: 1px solid var(--owner-line); border-radius: 0; background: white; color: #1f2933; font: 16px/1.4 Inter, sans-serif; }
+.heritage-owner-review textarea { resize: vertical; }
+.heritage-owner-review .owner-wide { grid-column: 1 / -1; }
+.heritage-owner-review .owner-form-card .owner-button { margin-top: 22px; width: 100%; }
+.heritage-owner-review .owner-form-card .owner-button:hover { background: white; color: var(--owner-ink); }
+.heritage-owner-review .owner-form-card :focus-visible { outline-color: white; }
+.heritage-owner-review .owner-form-note { font-size: 11px; line-height: 1.6; margin-top: 12px; }
+.heritage-owner-review .owner-result { padding-block: 30px; }
+.heritage-owner-review .owner-result h4 { font: 30px/1.2 "Bodoni Moda", Georgia, serif; margin-bottom: 16px; }
+.heritage-owner-review .owner-result p { font-size: 16px; line-height: 1.6; }
+@media (max-width: 1100px) {
+  .heritage-owner-review .owner-hero { gap: 35px; padding-top: 42px; }
+  .heritage-owner-review .owner-collage { padding-left: 20px; }
+  .heritage-owner-review .owner-villa { height: 475px; }
+  .heritage-owner-review .owner-beach { left: -8px; width: 56%; }
+  .heritage-owner-review .owner-place { font-size: 26px; }
+  .heritage-owner-review .owner-mosaic { gap: 18px; }
+  .heritage-owner-review .owner-mosaic-intro h2 { font-size: 32px; }
+  .heritage-owner-review .owner-care > div,
+  .heritage-owner-review .owner-rental { padding: 26px; }
+  .heritage-owner-review .owner-questions { gap: 65px; }
+  .heritage-owner-review .owner-inquiry { gap: 48px; }
+  .heritage-owner-review .owner-form-card { padding: 30px; }
+}
+@media (max-width: 800px) {
+  .heritage-owner-review .owner-wrap { width: calc(100% - 40px); }
+  .heritage-owner-review .owner-hero { grid-template-columns: 1fr; gap: 25px; padding-block: 32px 55px; }
+  .heritage-owner-review .owner-hero-copy { max-width: 620px; padding: 0; }
+  .heritage-owner-review h1 { max-width: 570px; font-size: clamp(42px,7.5vw,58px); }
+  .heritage-owner-review .owner-hero-intro { margin-block: 20px 24px; }
+  .heritage-owner-review .owner-collage { width: 100%; max-width: 600px; margin-left: auto; padding-left: 55px; }
+  .heritage-owner-review .owner-villa { height: 380px; border-top-left-radius: 130px; }
+  .heritage-owner-review .owner-beach { width: 46%; left: 0; }
+  .heritage-owner-review .owner-place { right: 0; bottom: 12px; }
+  .heritage-owner-review .owner-mosaic { grid-template-columns: 1fr 1fr; grid-template-rows: auto auto auto; padding-bottom: 55px; gap: 22px; }
+  .heritage-owner-review .owner-mosaic-intro { grid-column: 1 / -1; grid-row: 1; padding: 0; max-width: 600px; }
+  .heritage-owner-review .owner-mosaic-intro h2 { font-size: 38px; }
+  .heritage-owner-review .owner-neighborhood { grid-column: 1; grid-row: 3; padding-right: 0; align-self: start; }
+  .heritage-owner-review .owner-care { grid-column: 1; grid-row: 2; margin-top: 25px; }
+  .heritage-owner-review .owner-care img { height: 205px; }
+  .heritage-owner-review .owner-rental { grid-column: 2; grid-row: 2; align-self: start; }
+  .heritage-owner-review .owner-communication { grid-column: 2; grid-row: 3; margin-top: -45px; padding-top: 26px; }
+  .heritage-owner-review .owner-questions { gap: 35px; grid-template-columns: .8fr 1.2fr; padding-block: 45px 65px; }
+  .heritage-owner-review .owner-inquiry { gap: 35px; grid-template-columns: 1fr; padding-block: 0 20px; }
+  .heritage-owner-review .owner-next { padding-top: 0; max-width: 600px; }
+  .heritage-owner-review .owner-steps { margin-top: 28px; }
+  .heritage-owner-review .owner-form-card { padding: 35px; }
+}
+@media (max-width: 520px) {
+  .heritage-owner-review .owner-collage { padding-left: 34px; padding-bottom: 68px; }
+  .heritage-owner-review .owner-villa { height: 330px; border-top-left-radius: 110px; }
+  .heritage-owner-review .owner-beach { width: 49%; padding: 7px 7px 0; }
+  .heritage-owner-review .owner-beach img { height: 118px; }
+  .heritage-owner-review .owner-beach figcaption { font-size: 9px; }
+  .heritage-owner-review .owner-place { font-size: 25px; padding-left: 12px; }
+  .heritage-owner-review .owner-place span { font-size: 8px; letter-spacing: .08em; }
+  .heritage-owner-review .owner-mosaic { display: flex; flex-direction: column; gap: 22px; }
+  .heritage-owner-review .owner-mosaic-intro { margin-bottom: 3px; }
+  .heritage-owner-review .owner-care { margin-top: 0; order: 1; }
+  .heritage-owner-review .owner-rental { order: 2; }
+  .heritage-owner-review .owner-communication { order: 3; margin-top: 0; padding: 28px 8px 6px; }
+  .heritage-owner-review .owner-neighborhood { order: 4; width: 86%; margin-top: 8px; }
+  .heritage-owner-review .owner-neighborhood img { height: 210px; }
+  .heritage-owner-review .owner-questions { grid-template-columns: 1fr; gap: 24px; padding-block: 40px 65px; }
+  .heritage-owner-review .owner-questions .owner-text-link { margin-top: 12px; }
+  .heritage-owner-review .owner-form-card { padding: 30px 22px; border-top-right-radius: 55px; }
+  .heritage-owner-review .owner-form-card h3 { font-size: 31px; }
+  .heritage-owner-review .owner-fields { gap: 16px 12px; }
+  .heritage-owner-review .owner-fields label:nth-child(3),
+  .heritage-owner-review .owner-fields label:nth-child(4) { grid-column: 1 / -1; }
+  .heritage-owner-review .owner-steps li { padding-left: 45px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .heritage-owner-review * { scroll-behavior: auto; transition: none !important; }
+}

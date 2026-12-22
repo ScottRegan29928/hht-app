@@ -46,6 +46,7 @@ const OwnerDetailPage = lazy(() => import("./pages/admin/OwnerDetailPage").then(
 const UsersPage = lazy(() => import("./pages/admin/UsersPage").then((m) => ({ default: m.UsersPage })));
 const CheckoutPage = lazy(() => import("./pages/CheckoutPage").then((m) => ({ default: m.CheckoutPage })));
 const AccessibilityPage = lazy(() => import("./pages/AccessibilityPage"));
+const HeritageOwnerReviewPage = lazy(() => import("./pages/HeritageOwnerReviewPage"));
 const ResourcesRoute = lazy(() => import("./pages/ResourcesPage"));
 const ThingsToDoRoute = lazy(() => import("./pages/ThingsToDoPage"));
 const OwnRoute = lazy(() => import("./pages/OwnPage"));
@@ -185,6 +186,7 @@ export default function App() {
           />
           <Route path="/search" element={<SearchPage />} />
           {siteSlug === "heritage" && <Route path="/accessibility" element={<AccessibilityPage />} />}
+          {siteSlug === "heritage" && <Route path="/for-owners" element={<HeritageOwnerReviewPage />} />}
           <Route path="/checkout" element={<CheckoutPage />} />
           <Route path="/blog" element={<BlogIndexPage />} />
           <Route path="/blog/:slug" element={<BlogPostPage />} />
