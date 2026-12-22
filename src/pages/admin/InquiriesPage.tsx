@@ -13,6 +13,7 @@ export function AdminInquiriesPage() {
     | "purchase"
     | "rental"
     | "general"
+    | "rental_review"
     | "comment_card"
     | "board_nomination"
   >("all");
@@ -73,6 +74,7 @@ export function AdminInquiriesPage() {
           <option value="all">All Types</option>
           <option value="purchase">Purchase</option>
           <option value="general">Contact</option>
+          <option value="rental_review">Owner rental review</option>
           <option value="comment_card">Comment Card</option>
           <option value="board_nomination">Board Volunteer</option>
           <option value="rental">Rental</option>
@@ -112,7 +114,7 @@ export function AdminInquiriesPage() {
                             : "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
                       }`}
                     >
-                      {inq.type}
+                      {inq.type === "rental_review" ? "Owner rental review" : inq.type}
                     </span>
                     <span className="text-xs text-muted-foreground">
                       {new Date(inq.createdAt).toLocaleDateString()} at{" "}

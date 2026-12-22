@@ -59,6 +59,8 @@ const schema = defineSchema({
     domain: v.string(),               // canonical production hostname
     altDomains: v.optional(v.array(v.string())), // preview/staging/www variants
     tagline: v.optional(v.string()),
+    // Recipient for Heritage /for-owners only, never the public contact email.
+    ownerInquiryEmail: v.optional(v.string()),
     // Inventory scope before site-only exclusions: all, or only listed slugs
     scopeMode: v.union(v.literal("all"), v.literal("communities")),
     communitySlugs: v.optional(v.array(v.string())),
@@ -320,6 +322,7 @@ const schema = defineSchema({
     // "general" backs the site-wide Contact form [scott, 2026-09-08]; it has
     // no property attached, unlike purchase/rental which come off a listing.
     type: v.union(
+      v.literal("rental_review"), // Heritage /for-owners only
       v.literal("purchase"),
       v.literal("rental"),
       v.literal("general"),

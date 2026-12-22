@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import { toast } from "sonner";
+import { OwnerInquirySettings } from "@/components/admin/OwnerInquirySettings";
 import { CommunityVisibility } from "@/components/admin/CommunityVisibility";
 import { Search, ExternalLink, Info } from "lucide-react";
 
@@ -52,6 +53,7 @@ export function AdminSeoPage() {
             <div key={site._id} className="space-y-3">
               <SiteSeoCard site={site} onSave={saveDefaults} />
               <CommunityVisibility site={site} />
+              {site.slug === "heritage" && <OwnerInquirySettings site={site} />}
             </div>
           ))}
         </div>
