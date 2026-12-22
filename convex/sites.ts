@@ -77,18 +77,20 @@ export const listSites = query({
 
 /**
  * Resolve a site to the set of community IDs whose properties it may show.
- * Returns null when the site shows everything (HV + MHHT).
+ * Returns null only when the site shows everything without exclusions.
  */
 export async function communityIdsForSite(
   ctx: { db: any },
   site: Doc<"sites"> | null
 ): Promise<string[] | null> {
-  if (!site || site.scopeMode === "all") return null;
-  const slugs = site.communitySlugs ?? [];
-  if (slugs.length === 0) return [];
+  if (!site) return null;
+  const excluded = new Set(site.excludedCommunitySlugs ?? []);
+  if (site.scopeMode === "all" && excluded.size === 0) return null;
+  const slugs = new Set(site.communitySlugs ?? []);
   const communities = await ctx.db.query("communities").collect();
   return communities
-    .filter((c: Doc<"communities">) => slugs.includes(c.slug))
+    .filter((c: Doc<"communities">) =>
+      (site.scopeMode === "all" || slugs.has(c.slug)) && !excluded.has(c.slug))
     .map((c: Doc<"communities">) => c._id as string);
 }
 
@@ -126,13 +128,34 @@ export const updateSite = mutation({
       ownerPortalEnabled: v.optional(v.boolean()),
       marketplaceEnabled: v.optional(v.boolean()),
       rentalsEnabled: v.optional(v.boolean()),
+      excludedCommunitySlugs: v.optional(v.array(v.string())),
     }),
   },
   handler: async (ctx, { id, patch }) => {
     await requireAdmin(ctx);
+    if (patch.excludedCommunitySlugs !== undefined) {
+      if (!await ctx.db.get(id)) throw new Error("Site not found");
+      await validateCommunityExclusions(ctx, patch.excludedCommunitySlugs);
+    }
     await ctx.db.patch(id, { ...patch, updatedAt: Date.now() });
   },
 });
+
+/** Reject typos rather than silently hiding the wrong (or no) community. */
+async function validateCommunityExclusions(
+  ctx: Pick<MutationCtx, "db">,
+  slugs: string[],
+): Promise<void> {
+  if (new Set(slugs).size !== slugs.length ||
+      slugs.some((slug) => !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug))) {
+    throw new Error("Community exclusions must be unique, exact lowercase slugs");
+  }
+  const communities = await ctx.db.query("communities").collect();
+  const known = new Set(communities.map((c) => c.slug));
+  if (slugs.some((slug) => !known.has(slug))) {
+    throw new Error("Unknown community slug in exclusions");
+  }
+}
 
 /** Idempotent seed of the four sister sites. */
 export const seedSites = internalMutation({
@@ -241,6 +264,8 @@ export const seedSites = internalMutation({
       if (existing) {
         if (!dryRun) {
           // Only seed seoDefaults if the site has none — an admin's edits win.
+          // Deliberately omit excludedCommunitySlugs: portal visibility edits
+          // must survive every reseed, including an intentionally empty list.
           const patch: Record<string, unknown> = { ...d, updatedAt: now };
           if (!existing.seoDefaults) patch.seoDefaults = seoDefaults;
           await ctx.db.patch(existing._id, patch);
@@ -280,12 +305,6 @@ export async function allowedCommunityIds(
     .query("sites")
     .withIndex("by_slug", (q: any) => q.eq("slug", siteSlug))
     .unique();
-  if (!site || site.scopeMode === "all") return null;
-  const slugs = new Set(site.communitySlugs ?? []);
-  const communities = await ctx.db.query("communities").collect();
-  return new Set(
-    communities
-      .filter((c: any) => slugs.has(c.slug))
-      .map((c: any) => c._id as string)
-  );
+  const ids = await communityIdsForSite(ctx, site);
+  return ids === null ? null : new Set(ids);
 }

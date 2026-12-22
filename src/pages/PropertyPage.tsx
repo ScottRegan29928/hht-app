@@ -42,7 +42,8 @@ import { isResort, resortInfo } from "@/lib/resort";
 export function PropertyPage() {
   const { slug } = useParams<{ slug: string }>();
   const [searchParams] = useSearchParams();
-  const property = useQuery(api.properties.getBySlug, { slug: slug ?? "" });
+  const { siteSlug } = useSiteFlags();
+  const property = useQuery(api.properties.getBySlug, { slug: slug ?? "", siteSlug });
 
   /*
    * Amenities an admin has hidden for this page [scott, 2026-09-16]. Display
@@ -61,7 +62,6 @@ export function PropertyPage() {
   // hht must never show a booking panel and hv must never show weeks for sale
   // [scott, 2026-09-15] — which also retires the neutral "both actions"
   // branch on those two sites.
-  const { siteSlug } = useSiteFlags();
   const lockedMode = lockedModeFor(siteSlug);
   const mode = lockedMode ?? searchParams.get("mode") ?? null;
   const isBuy = mode === "buy";

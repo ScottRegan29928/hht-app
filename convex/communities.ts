@@ -65,13 +65,15 @@ export const list = query({
 });
 
 export const getBySlug = query({
-  args: { slug: v.string() },
-  handler: async (ctx, { slug }) => {
+  args: { slug: v.string(), siteSlug: v.optional(v.string()) },
+  handler: async (ctx, { slug, siteSlug }) => {
     const community = await ctx.db
       .query("communities")
       .withIndex("by_slug", (q) => q.eq("slug", slug))
       .unique();
     if (!community) return null;
+    const allowed = await allowedCommunityIds(ctx, siteSlug);
+    if (allowed && !allowed.has(community._id)) return null;
 
     const heroImageUrl = community.heroImageId
       ? await ctx.storage.getUrl(community.heroImageId)

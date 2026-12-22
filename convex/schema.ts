@@ -59,9 +59,11 @@ const schema = defineSchema({
     domain: v.string(),               // canonical production hostname
     altDomains: v.optional(v.array(v.string())), // preview/staging/www variants
     tagline: v.optional(v.string()),
-    // Inventory scoping: "all" = every property; "communities" = only listed slugs
+    // Inventory scope before site-only exclusions: all, or only listed slugs
     scopeMode: v.union(v.literal("all"), v.literal("communities")),
     communitySlugs: v.optional(v.array(v.string())),
+    // Site-only visibility, never changes community/property records or bookings.
+    excludedCommunitySlugs: v.optional(v.array(v.string())),
     // Feature flags
     ownerPortalEnabled: v.boolean(),  // Swallowtail + Spicebush only
     marketplaceEnabled: v.boolean(),  // joint buy/sell/trade pool

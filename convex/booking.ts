@@ -1,4 +1,5 @@
 import { v } from "convex/values";
+import { allowedCommunityIds } from "./sites";
 import { query, mutation, type MutationCtx } from "./_generated/server";
 
 import { getAuthUserId } from "@convex-dev/auth/server";
@@ -30,13 +31,15 @@ function formatPhone(value?: string): string | undefined {
 
 // ── Get week + property details for week-based checkout ──
 export const getCheckoutData = query({
-  args: { weekId: v.id("weeks") },
-  handler: async (ctx, { weekId }) => {
+  args: { weekId: v.id("weeks"), siteSlug: v.optional(v.string()) },
+  handler: async (ctx, { weekId, siteSlug }) => {
     const week = await ctx.db.get(weekId);
     if (!week) return null;
 
     const property = await ctx.db.get(week.propertyId);
     if (!property) return null;
+    const allowed = await allowedCommunityIds(ctx, siteSlug);
+    if (allowed && !allowed.has(property.communityId)) return null;
 
     const community = property.communityId
       ? await ctx.db.get(property.communityId)
@@ -91,10 +94,13 @@ export const getRentalCheckoutData = query({
     propertyId: v.id("properties"),
     checkIn: v.string(),
     checkOut: v.string(),
+    siteSlug: v.optional(v.string()),
   },
-  handler: async (ctx, { propertyId, checkIn, checkOut }) => {
+  handler: async (ctx, { propertyId, checkIn, checkOut, siteSlug }) => {
     const property = await ctx.db.get(propertyId);
     if (!property) return null;
+    const allowed = await allowedCommunityIds(ctx, siteSlug);
+    if (allowed && !allowed.has(property.communityId)) return null;
 
     const community = property.communityId
       ? await ctx.db.get(property.communityId)

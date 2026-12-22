@@ -91,13 +91,15 @@ export const list = query({
 });
 
 export const getBySlug = query({
-  args: { slug: v.string() },
-  handler: async (ctx, { slug }) => {
+  args: { slug: v.string(), siteSlug: v.optional(v.string()) },
+  handler: async (ctx, { slug, siteSlug }) => {
     const property = await ctx.db
       .query("properties")
       .withIndex("by_slug", (q) => q.eq("slug", slug))
       .unique();
     if (!property) return null;
+    const allowed = await allowedCommunityIds(ctx, siteSlug);
+    if (allowed && !allowed.has(property.communityId)) return null;
 
     const community = await ctx.db.get(property.communityId);
 
@@ -279,28 +281,18 @@ export const search = query({
     // ── Site scoping (server-enforced) ──
     // Resolve the site's allowed communities and intersect. Requested filters
     // can narrow within a site's inventory but never widen beyond it.
-    let siteAllowed: Set<string> | null = null;
-    if (siteSlug) {
-      const site = await ctx.db
-        .query("sites")
-        .withIndex("by_slug", (q) => q.eq("slug", siteSlug))
-        .unique();
-      if (site && site.scopeMode === "communities") {
-        const allowedSlugs = new Set(site.communitySlugs ?? []);
-        const comms = await ctx.db.query("communities").collect();
-        siteAllowed = new Set(
-          comms.filter((c) => allowedSlugs.has(c.slug)).map((c) => c._id as string)
-        );
-        if (communityIds.size === 0) {
-          for (const id of siteAllowed) communityIds.add(id);
-        } else {
-          for (const id of [...communityIds]) {
-            if (!siteAllowed.has(id)) communityIds.delete(id);
-          }
-          // Requested communities all outside this site -> no results.
-          if (communityIds.size === 0) return [];
+    const siteAllowed = await allowedCommunityIds(ctx, siteSlug);
+    if (siteAllowed) {
+      if (communityIds.size === 0) {
+        for (const id of siteAllowed) communityIds.add(id);
+      } else {
+        for (const id of [...communityIds]) {
+          if (!siteAllowed.has(id)) communityIds.delete(id);
         }
+        // Requested communities all outside this site -> no results.
+        if (communityIds.size === 0) return [];
       }
+      if (siteAllowed.size === 0) return [];
     }
 
     // Start with all active properties

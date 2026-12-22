@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import { toast } from "sonner";
+import { CommunityVisibility } from "@/components/admin/CommunityVisibility";
 import { Search, ExternalLink, Info } from "lucide-react";
 
 /**
@@ -47,8 +48,11 @@ export function AdminSeoPage() {
         <div className="animate-pulse text-muted-foreground py-12">Loading…</div>
       ) : (
         <div className="space-y-6">
-          {sites.map((site: any) => (
-            <SiteSeoCard key={site._id} site={site} onSave={saveDefaults} />
+          {sites.map((site) => (
+            <div key={site._id} className="space-y-3">
+              <SiteSeoCard site={site} onSave={saveDefaults} />
+              <CommunityVisibility site={site} />
+            </div>
           ))}
         </div>
       )}

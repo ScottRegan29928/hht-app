@@ -1,4 +1,5 @@
 import { v } from "convex/values";
+import { communityIdsForSite } from "./sites";
 import { query } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { landingFor } from "./seoLandingData";
@@ -400,14 +401,12 @@ export const metaForPath = query({
   },
 });
 
-/** Mirrors allowedCommunityIds() in convex/sites.ts. */
+/** Use the same visibility rule as listings, detail pages, and sitemaps. */
 async function isAllowed(
   ctx: { db: any },
   site: Doc<"sites"> | null,
   communityId: Id<"communities">
 ): Promise<boolean> {
-  if (!site || site.scopeMode !== "communities") return true;
-  const wanted = new Set(site.communitySlugs ?? []);
-  const community = await ctx.db.get(communityId);
-  return !!community && wanted.has(community.slug);
+  const ids = await communityIdsForSite(ctx, site);
+  return ids === null || ids.includes(communityId);
 }
