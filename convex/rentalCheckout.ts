@@ -51,6 +51,11 @@ import {
 
 import { requireHostawayId, type HostawayId } from "./hostawayIds";
 
+import {
+  promoCodesEnabled, normalizeCoupon, requirePromoEnabled,
+  quoteWithCoupon, assertPromoPriceFresh,
+} from "./promoPricing";
+
 const HOSTAWAY_API = "https://api.hostaway.com/v1";
 
 function env(): Record<string, string | undefined> {
@@ -152,6 +157,7 @@ export const checkoutConfig = query({
       reason,
       mode: keys.mode,
       maxGuests: property.sleeps ?? null,
+      promoCodesEnabled: promoCodesEnabled(siteSlug) && settings.chargeMode === "card_on_file",
     };
   },
 });
@@ -418,8 +424,11 @@ export const quoteStay = action({
     checkIn: v.string(),
     checkOut: v.string(),
     guests: v.optional(v.number()),
+    couponCode: v.optional(v.string()),
   },
   handler: async (ctx, a): Promise<any> => {
+    const couponCode = normalizeCoupon(a.couponCode);
+    if (couponCode) requirePromoEnabled(a.siteSlug);
     const c = await ctx.runQuery(internal.rentalCheckout.loadContext, {
       propertyId: a.propertyId,
       ...(a.siteSlug ? { siteSlug: a.siteSlug } : {}),
@@ -431,10 +440,15 @@ export const quoteStay = action({
     const token = await getToken(ctx);
     const avail = await hostawayAvailable(token, listingId, a.checkIn, a.checkOut);
     if (!avail.ok) return { ok: false, reason: avail.reason };
+    if (couponCode && (!Number.isInteger(a.guests ?? 2) || (a.guests ?? 2) < 1 ||
+        (a.guests ?? 2) > (c.property.sleeps ?? 99)))
+      return { ok: false, reason: "Choose a valid number of guests." };
     const guests = Math.max(1, Math.min(a.guests ?? 2, c.property.sleeps ?? 99));
     try {
-      const q = await hostawayQuote(token, listingId, a.checkIn, a.checkOut, guests);
-      return { ok: true, ...q };
+      const q = couponCode
+        ? await quoteWithCoupon(token, listingId, a.checkIn, a.checkOut, guests, couponCode)
+        : await hostawayQuote(token, listingId, a.checkIn, a.checkOut, guests);
+      return { ok: true, totalCents: q.totalCents, components: q.components, ...(couponCode ? { couponCode } : {}) };
     } catch (e: any) {
       return { ok: false, reason: e?.message ?? "Could not price these dates." };
     }
@@ -455,13 +469,21 @@ export const startCheckout = action({
     email: v.string(),
     phone: v.string(),
     notes: v.optional(v.string()),
+    couponCode: v.optional(v.string()),
+    expectedTotalCents: v.optional(v.number()),
   },
   handler: async (ctx, a): Promise<any> => {
+    const couponCode = normalizeCoupon(a.couponCode);
+    if (couponCode) requirePromoEnabled(a.siteSlug);
     const c = await ctx.runQuery(internal.rentalCheckout.loadContext, {
       propertyId: a.propertyId,
       ...(a.siteSlug ? { siteSlug: a.siteSlug } : {}),
     });
     if (!c) throw new Error("Property not found.");
+    if (couponCode && c.settings.chargeMode !== "card_on_file")
+      throw new Error("Promo codes require card-on-file checkout.");
+    if (couponCode && !Number.isInteger(a.guests))
+      throw new Error("Choose a valid number of guests.");
     const listingId = c.property.hostawayId;
     if (!listingId) throw new Error("This property is not connected to HostAway.");
     const keys = accountKeys(c.account);
@@ -487,7 +509,12 @@ export const startCheckout = action({
     const token = await getToken(ctx);
     const avail = await hostawayAvailable(token, listingId, a.checkIn, a.checkOut);
     if (!avail.ok) throw new Error(avail.reason);
-    const quote = await hostawayQuote(token, listingId, a.checkIn, a.checkOut, a.guests);
+    const quote = couponCode
+      ? await quoteWithCoupon(token, listingId, a.checkIn, a.checkOut, a.guests, couponCode)
+      : await hostawayQuote(token, listingId, a.checkIn, a.checkOut, a.guests);
+    if (couponCode && a.expectedTotalCents !== quote.totalCents)
+      throw new Error("The promo price changed. Apply the code again to review the current price.");
+    const promoQuotedAt = Date.now();
     const policyId = await hostawayPolicyId(token, listingId);
     const plan = planCharges(quote.totalCents, a.checkIn, todayET(), c.settings.schedule);
     const chargeMode = c.settings.chargeMode;
@@ -498,6 +525,11 @@ export const startCheckout = action({
       {
         doc: {
           propertyId: a.propertyId,
+          ...(couponCode ? {
+            siteSlug: a.siteSlug, couponCode, promoQuotedAt,
+            financeField: (quote as any).financeField,
+            reservationCouponId: (quote as any).reservationCouponId,
+          } : {}),
           checkIn: a.checkIn,
           checkOut: a.checkOut,
           guests: a.guests,
@@ -619,6 +651,11 @@ class HostawayReservationIdentityError extends Error {}
 
 /** Exported for transport-level tests; not a callable Convex function. */
 export async function createHostawayReservation(token: string, s: any, listingId: HostawayId) {
+  if (s.couponCode) {
+    requirePromoEnabled(s.siteSlug);
+    if (!Array.isArray(s.financeField) || !s.financeField.length)
+      throw new Error("The promo price breakdown is missing.");
+  }
   const res = await fetch(`${HOSTAWAY_API}/reservations?forceOverbooking=0`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
@@ -634,6 +671,7 @@ export async function createHostawayReservation(token: string, s: any, listingId
       phone: toE164(s.phone),
       numberOfGuests: s.guests,
       totalPrice: s.totalCents / 100,
+      ...(s.couponCode ? { couponName: s.couponCode, financeField: s.financeField } : {}),
       currency: "USD",
       // Special Requests belongs in Guest Notes. Hostaway's generic comment
       // field is not the reservation note or an Inbox conversation.
@@ -678,6 +716,13 @@ export const finalizeCheckout = action({
     if (s.status === "confirmed") return { status: "confirmed", bookingId: s.bookingId };
     if (s.status !== "awaiting_payment") return { status: s.status, error: s.error };
 
+    if (s.couponCode && (!promoCodesEnabled(s.siteSlug) || s.chargeMode !== "card_on_file")) {
+      const error = "Promo codes are not available. Remove the code and start checkout again.";
+      await ctx.runMutation(internal.rentalCheckout.patchSession, {
+        sessionId, patch: { status: "failed", error },
+      });
+      return { status: "failed", error };
+    }
     const keys = accountKeys(s.account);
     if (!keys.configured) throw new Error("Online payment is not connected.");
     const isPayment = s.chargeMode === "card_capture";
@@ -719,6 +764,23 @@ export const finalizeCheckout = action({
         patch: { status: "dates_lost", error: avail.reason },
       });
       return { status: "dates_lost", error: avail.reason };
+    }
+
+    // Revalidate the coupon itself (expiry/usage/eligibility), price and every
+    // finance component before holding dates or creating any reservation.
+    if (s.couponCode) {
+      try {
+        requirePromoEnabled(s.siteSlug);
+        const fresh = await quoteWithCoupon(token, listingId!, s.checkIn, s.checkOut, s.guests, s.couponCode);
+        assertPromoPriceFresh(s, fresh);
+      } catch {
+        await voidAuth();
+        const error = "The promo price changed, expired, or could not be verified. Review the price and start checkout again.";
+        await ctx.runMutation(internal.rentalCheckout.patchSession, {
+          sessionId, patch: { status: "failed", error },
+        });
+        return { status: "failed", error };
+      }
     }
 
     // 3. Hold the dates (atomic; loses to anyone who claimed first).
