@@ -366,7 +366,7 @@ export function SearchPage() {
         {/* Results */}
         <div className="flex-1 min-w-0">
           {viewMode === "calendar" ? (
-            <CalendarView searchArgs={searchArgs} />
+            <CalendarView searchArgs={searchArgs} matchingPropertyIds={properties?.map((p) => p._id)} />
           ) : viewMode === "map" ? (
             <div className="rounded-2xl overflow-hidden border border-border shadow-lg">
               <IslandMap
